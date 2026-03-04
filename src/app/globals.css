@@ -1,0 +1,72 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+@theme inline {
+  /* Light mode colors */
+  --color-primary: #0E7490;
+  --color-primary-dark: #0C5E75;
+  --color-primary-light: #ECFEFF;
+  --color-accent: #16A34A;
+  --color-accent-light: #F0FDF4;
+  --color-bg: #FFFFFF;
+  --color-bg-alt: #FAFBFC;
+  --color-text: #1E293B;
+  --color-text-secondary: #64748B;
+  --color-border: #E2E8F0;
+  --font-inter: "Inter", sans-serif;
+
+  /* Dark mode surface colors */
+  --color-dark-bg: #0B1120;
+  --color-dark-bg-alt: #111827;
+  --color-dark-card: #1E293B;
+  --color-dark-border: #334155;
+  --color-dark-text: #F1F5F9;
+  --color-dark-text-secondary: #94A3B8;
+}
+
+html {
+  scroll-behavior: smooth;
+}
+
+body {
+  font-family: var(--font-inter);
+  color: var(--color-text);
+  background-color: var(--color-bg);
+  overflow-x: hidden;
+  transition: background-color 0.3s, color 0.3s;
+}
+
+/* Dark mode body */
+.dark body,
+html.dark body {
+  color: var(--color-dark-text);
+  background-color: var(--color-dark-bg);
+}
+
+/* Marquee */
+@keyframes marquee {
+  0% {
+    transform: translateX(0%);
+  }
+
+  100% {
+    transform: translateX(-50%);
+  }
+}
+
+.animate-marquee {
+  animation: marquee 35s linear infinite;
+}
+
+.animate-marquee:hover {
+  animation-play-state: paused;
+}
+
+/* Gradient text */
+.gradient-text {
+  background: linear-gradient(135deg, var(--color-primary) 0%, #0891B2 100%);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+}

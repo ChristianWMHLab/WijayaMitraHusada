@@ -1,0 +1,51 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+
+type Theme = "light" | "dark";
+
+interface ThemeContextType {
+    theme: Theme;
+    toggleTheme: () => void;
+    mounted: boolean;
+}
+
+const ThemeContext = createContext<ThemeContextType>({
+    theme: "light",
+    toggleTheme: () => { },
+    mounted: false,
+});
+
+export function useTheme() {
+    return useContext(ThemeContext);
+}
+
+export function ThemeProvider({ children }: { children: ReactNode }) {
+    const [theme, setTheme] = useState<Theme>("light");
+    const [mounted, setMounted] = useState(false);
+
+    useEffect(() => {
+        const saved = localStorage.getItem("wmh-theme") as Theme | null;
+        if (saved) {
+            setTheme(saved);
+            document.documentElement.classList.toggle("dark", saved === "dark");
+        } else if (window.matchMedia("(prefers-color-scheme: dark)").matches) {
+            setTheme("dark");
+            document.documentElement.classList.add("dark");
+        }
+        setMounted(true);
+    }, []);
+
+    const toggleTheme = () => {
+        const next = theme === "light" ? "dark" : "light";
+        setTheme(next);
+        localStorage.setItem("wmh-theme", next);
+        document.documentElement.classList.toggle("dark", next === "dark");
+    };
+
+    return (
+        <ThemeContext.Provider value={{ theme, toggleTheme, mounted }}>
+            {children}
+        </ThemeContext.Provider>
+    );
+}
