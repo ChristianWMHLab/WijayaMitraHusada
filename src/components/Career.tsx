@@ -1,9 +1,10 @@
 "use client";
 
-import { motion, useInView } from "framer-motion";
-import { useRef } from "react";
+import { motion, useInView, AnimatePresence } from "framer-motion";
+import { useRef, useState } from "react";
 import Image from "next/image";
-import { Briefcase, Heart, TrendingUp, Users, MapPin, Clock } from "lucide-react";
+import { Briefcase, Heart, TrendingUp, Users, MapPin, Clock, X, Send, Loader2, CheckCircle, AlertCircle } from "lucide-react";
+import { supabase } from "@/lib/supabase";
 
 const benefits = [
     { icon: Heart, title: "Health Insurance", desc: "Comprehensive health coverage for you and your family." },
@@ -42,6 +43,58 @@ const openings = [
 export default function Career() {
     const ref = useRef(null);
     const isInView = useInView(ref, { once: true, margin: "-80px" });
+
+    const [applyJob, setApplyJob] = useState<string | null>(null);
+    const [form, setForm] = useState({ fullName: "", email: "", phone: "", message: "" });
+    const [status, setStatus] = useState<"idle" | "loading" | "success" | "error">("idle");
+    const [errors, setErrors] = useState<Record<string, string>>({});
+
+    const validate = () => {
+        const e: Record<string, string> = {};
+        if (!form.fullName.trim()) e.fullName = "Nama wajib diisi";
+        if (!form.email.trim()) e.email = "Email wajib diisi";
+        else if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) e.email = "Format email tidak valid";
+        if (!form.phone.trim()) e.phone = "No. telepon wajib diisi";
+        setErrors(e);
+        return Object.keys(e).length === 0;
+    };
+
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+        const { id, value } = e.target;
+        setForm((prev) => ({ ...prev, [id]: value }));
+        if (errors[id]) setErrors((prev) => ({ ...prev, [id]: "" }));
+    };
+
+    const handleSubmit = async (e: React.FormEvent) => {
+        e.preventDefault();
+        if (!validate()) return;
+
+        setStatus("loading");
+        try {
+            const { error } = await supabase.from("career_applications").insert({
+                full_name: form.fullName,
+                email: form.email,
+                phone: form.phone,
+                position: applyJob,
+                message: form.message || null,
+            });
+            if (error) throw error;
+            setStatus("success");
+            setForm({ fullName: "", email: "", phone: "", message: "" });
+        } catch {
+            setStatus("error");
+        }
+    };
+
+    const closeModal = () => {
+        setApplyJob(null);
+        setStatus("idle");
+        setErrors({});
+        setForm({ fullName: "", email: "", phone: "", message: "" });
+    };
+
+    const inputClass = (field: string) =>
+        `w-full px-3.5 py-2.5 bg-bg-alt dark:bg-dark-bg border rounded-lg text-sm text-text dark:text-dark-text placeholder:text-text-secondary/50 dark:placeholder:text-dark-text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary transition-all ${errors[field] ? "border-red-400 dark:border-red-500" : "border-border dark:border-dark-border"}`;
 
     return (
         <section className="pt-16 bg-white dark:bg-dark-bg">
@@ -158,17 +211,110 @@ export default function Career() {
                                         </span>
                                     </div>
                                 </div>
-                                <a
-                                    href="mailto:wijayamitrahusada@gmail.com?subject=Application for: {{job.title}}"
-                                    className="flex-shrink-0 inline-flex items-center px-5 py-2 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-dark transition-colors"
+                                <button
+                                    onClick={() => setApplyJob(job.title)}
+                                    className="flex-shrink-0 inline-flex items-center px-5 py-2 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-dark transition-colors cursor-pointer"
                                 >
                                     Apply Now
-                                </a>
+                                </button>
                             </div>
                         </motion.div>
                     ))}
                 </div>
             </div>
+
+            {/* Apply Modal */}
+            <AnimatePresence>
+                {applyJob && (
+                    <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm"
+                        onClick={closeModal}
+                    >
+                        <motion.div
+                            initial={{ opacity: 0, scale: 0.95, y: 20 }}
+                            animate={{ opacity: 1, scale: 1, y: 0 }}
+                            exit={{ opacity: 0, scale: 0.95, y: 20 }}
+                            transition={{ duration: 0.2 }}
+                            className="bg-white dark:bg-dark-card rounded-2xl border border-border dark:border-dark-border w-full max-w-lg max-h-[90vh] overflow-y-auto shadow-2xl"
+                            onClick={(e) => e.stopPropagation()}
+                        >
+                            <div className="p-6">
+                                {/* Header */}
+                                <div className="flex items-center justify-between mb-5">
+                                    <div>
+                                        <h3 className="font-bold text-text dark:text-dark-text text-lg">Apply for Position</h3>
+                                        <p className="text-xs text-primary font-medium mt-0.5">{applyJob}</p>
+                                    </div>
+                                    <button onClick={closeModal} className="p-1.5 rounded-lg hover:bg-bg-alt dark:hover:bg-dark-bg transition-colors">
+                                        <X size={18} className="text-text-secondary" />
+                                    </button>
+                                </div>
+
+                                {/* Success */}
+                                {status === "success" ? (
+                                    <motion.div initial={{ opacity: 0, y: -8 }} animate={{ opacity: 1, y: 0 }}
+                                        className="text-center py-8">
+                                        <div className="w-14 h-14 rounded-full bg-green-50 dark:bg-green-900/20 flex items-center justify-center mx-auto mb-4">
+                                            <CheckCircle size={28} className="text-green-600 dark:text-green-400" />
+                                        </div>
+                                        <h4 className="font-bold text-text dark:text-dark-text text-lg mb-1">Lamaran Terkirim!</h4>
+                                        <p className="text-sm text-text-secondary dark:text-dark-text-secondary mb-5">
+                                            Terima kasih! Tim kami akan menghubungi Anda segera.
+                                        </p>
+                                        <button onClick={closeModal}
+                                            className="px-5 py-2 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-dark transition-colors">
+                                            Tutup
+                                        </button>
+                                    </motion.div>
+                                ) : (
+                                    <form onSubmit={handleSubmit} className="space-y-4">
+                                        {status === "error" && (
+                                            <div className="flex items-center gap-2 p-3 rounded-lg bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                                                <AlertCircle size={16} className="text-red-500 flex-shrink-0" />
+                                                <p className="text-xs text-red-700 dark:text-red-300">Gagal mengirim. Silakan coba lagi.</p>
+                                            </div>
+                                        )}
+                                        <div>
+                                            <label htmlFor="fullName" className="block text-xs font-medium text-text-secondary dark:text-dark-text-secondary mb-1.5">Nama Lengkap *</label>
+                                            <input type="text" id="fullName" value={form.fullName} onChange={handleChange} placeholder="Nama lengkap Anda" className={inputClass("fullName")} />
+                                            {errors.fullName && <p className="text-[11px] text-red-500 mt-1">{errors.fullName}</p>}
+                                        </div>
+                                        <div className="grid sm:grid-cols-2 gap-4">
+                                            <div>
+                                                <label htmlFor="email" className="block text-xs font-medium text-text-secondary dark:text-dark-text-secondary mb-1.5">Email *</label>
+                                                <input type="email" id="email" value={form.email} onChange={handleChange} placeholder="email@contoh.com" className={inputClass("email")} />
+                                                {errors.email && <p className="text-[11px] text-red-500 mt-1">{errors.email}</p>}
+                                            </div>
+                                            <div>
+                                                <label htmlFor="phone" className="block text-xs font-medium text-text-secondary dark:text-dark-text-secondary mb-1.5">No. Telepon *</label>
+                                                <input type="tel" id="phone" value={form.phone} onChange={handleChange} placeholder="08xxxxxxxxxx" className={inputClass("phone")} />
+                                                {errors.phone && <p className="text-[11px] text-red-500 mt-1">{errors.phone}</p>}
+                                            </div>
+                                        </div>
+                                        <div>
+                                            <label htmlFor="message" className="block text-xs font-medium text-text-secondary dark:text-dark-text-secondary mb-1.5">Pesan / Pengalaman (Opsional)</label>
+                                            <textarea id="message" rows={3} value={form.message} onChange={handleChange} placeholder="Ceritakan pengalaman Anda..."
+                                                className="w-full px-3.5 py-2.5 bg-bg-alt dark:bg-dark-bg border border-border dark:border-dark-border rounded-lg text-sm text-text dark:text-dark-text placeholder:text-text-secondary/50 dark:placeholder:text-dark-text-secondary/50 focus:outline-none focus:ring-2 focus:ring-primary/15 focus:border-primary transition-all resize-none" />
+                                        </div>
+                                        <button type="submit" disabled={status === "loading"}
+                                            className="w-full inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-primary text-white text-sm font-semibold rounded-lg hover:bg-primary-dark transition-colors disabled:opacity-60 disabled:cursor-not-allowed">
+                                            {status === "loading" ? (
+                                                <><Loader2 size={14} className="animate-spin" /> Mengirim...</>
+                                            ) : (
+                                                <><Send size={14} /> Kirim Lamaran</>
+                                            )}
+                                        </button>
+                                    </form>
+                                )}
+                            </div>
+                        </motion.div>
+                    </motion.div>
+                )}
+            </AnimatePresence>
         </section>
     );
 }
+
